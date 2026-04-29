@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Pipeline Update</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#1a2332;--blue:#2563eb;--blue-light:#dbeafe;
+    --green:#16a34a;--green-light:#dcfce7;
+    --amber:#d97706;--amber-light:#fef3c7;
+    --red:#dc2626;--red-light:#fee2e2;
+    --slate:#64748b;--border:#e2e8f0;--bg:#f8fafc;--white:#ffffff;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); min-height:100vh; padding:32px 16px 60px; color:var(--navy); }
+  .topbar { max-width:720px; margin:0 auto 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .topbar h1 { font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--slate); }
+  .btn-group { display:flex; gap:8px; }
+  .btn { font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; padding:8px 16px; border-radius:6px; border:none; cursor:pointer; transition:all .15s; }
+  .btn-copy { background:var(--navy); color:white; }
+  .btn-copy:hover { background:#243040; transform:translateY(-1px); }
+  .btn-reset { background:var(--white); color:var(--slate); border:1px solid var(--border); }
+  .btn-reset:hover { background:var(--bg); }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(60px); background:var(--navy); color:white; font-size:13px; font-weight:600; padding:11px 22px; border-radius:24px; opacity:0; transition:all .3s; pointer-events:none; z-index:999; white-space:nowrap; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .instructions { max-width:720px; margin:0 auto 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px 18px; font-size:12px; color:#1e40af; line-height:1.6; }
+  .instructions strong { font-weight:700; }
+  .card { max-width:720px; margin:0 auto; background:var(--white); border-radius:12px; border:1px solid var(--border); overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.06); }
+  .email-header { background:var(--navy); padding:28px 32px 24px; }
+  .email-header .eyebrow { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#64a0f4; margin-bottom:6px; }
+  .subject-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .subject-label { font-size:11px; font-weight:700; color:#94a3b8; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; min-width:56px; }
+  .subject-input { flex:1; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:6px; padding:8px 12px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; color:white; outline:none; }
+  .subject-input::placeholder { color:#64748b; font-weight:400; }
+  .meta-row { display:flex; gap:20px; flex-wrap:wrap; }
+  .meta-field { display:flex; align-items:center; gap:8px; }
+  .meta-label { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#94a3b8; white-space:nowrap; }
+  .meta-input { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:5px; padding:5px 10px; font-family:'DM Sans',sans-serif; font-size:12px; color:#e2e8f0; outline:none; min-width:130px; }
+  .meta-input::placeholder { color:#475569; }
+  .section-header { display:flex; align-items:center; gap:10px; padding:14px 32px 12px; border-bottom:1px solid var(--border); }
+  .section-header.amber { background:var(--amber-light); }
+  .section-header.red   { background:var(--red-light); }
+  .section-header.plain { background:#f8fafc; }
+  .section-icon { font-size:18px; line-height:1; }
+  .section-title { font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+  .section-header.amber .section-title { color:var(--amber); }
+  .section-header.red   .section-title { color:var(--red); }
+  .section-header.plain .section-title { color:var(--slate); }
+  .section-body { padding:16px 32px 20px; }
+  .divider { height:1px; background:var(--border); }
+  .status-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .status-pill { display:flex; align-items:center; gap:10px; padding:10px 18px; border-radius:20px; font-size:13px; font-weight:700; flex:1; min-width:140px; justify-content:space-between; }
+  .pill-green  { background:var(--green-light); color:var(--green); }
+  .pill-yellow { background:var(--amber-light);  color:var(--amber); }
+  .pill-red    { background:var(--red-light);    color:var(--red); }
+  .pill-count  { font-family:'DM Mono',monospace; font-size:22px; font-weight:500; min-width:28px; text-align:right; }
+  .closing-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .closing-table th { background:var(--amber-light); color:var(--amber); font-weight:700; font-size:10px; letter-spacing:.8px; text-transform:uppercase; padding:7px 10px; border:1px solid #fde68a; text-align:left; }
+  .closing-table td { border:1px solid #fde68a; vertical-align:top; }
+  .closing-table td input, .closing-table td select { width:100%; border:none; padding:7px 8px; font-family:'DM Sans',sans-serif; font-size:12px; background:transparent; outline:none; color:var(--navy); }
+  .closing-table td select { cursor:pointer; font-weight:600; }
+  .row-green td  { background:#f0fdf4 !important; }
+  .row-yellow td { background:#fffbeb !important; }
+  .row-red td    { background:#fff5f5 !important; }
+  .row-default td { background:#fffbeb; }
+  .row-default:nth-child(even) td { background:#fef9ec; }
+  .days-cell { text-align:center !important; font-family:'DM Mono',monospace; font-weight:600; padding:7px 8px !important; font-size:12px; }
+  .notes-cell textarea { width:100%; border:none; padding:6px 7px; font-family:'DM Sans',sans-serif; font-size:12px; background:transparent; outline:none; resize:vertical; line-height:1.5; min-height:52px; color:var(--navy); }
+  .field-textarea { width:100%; border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--navy); resize:vertical; min-height:58px; outline:none; line-height:1.6; background:#fdfdfd; }
+  .field-textarea:focus { border-color:var(--blue); background:white; }
+  .field-textarea::placeholder { color:#94a3b8; }
+  .add-row-btn { background:none; border:1px dashed var(--border); border-radius:5px; padding:5px 12px; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--slate); cursor:pointer; margin-top:6px; transition:all .15s; }
+  .add-row-btn:hover { border-color:var(--blue); color:var(--blue); background:var(--blue-light); }
+  #copy-staging { position:fixed; left:-9999px; top:0; opacity:0; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📋 Weekly Pipeline Update</h1>
+  <div class="btn-group">
+    <button class="btn btn-reset" id="reset-btn">↺ Reset</button>
+    <button class="btn btn-copy" id="copy-btn">⎘ Copy Styled Email</button>
+  </div>
+</div>
+
+<div class="instructions">
+  <strong>How to use:</strong> Fill out the table — snapshot counts update automatically. Click <strong>⎘ Copy Styled Email</strong> → paste into Outlook or Teams → colors come through. <strong>Due every Wednesday EOB.</strong>
+</div>
+
+<div class="card">
+  <div class="email-header">
+    <div class="eyebrow">✉️ Weekly Pipeline Update — Fill &amp; Copy</div>
+    <div class="subject-row">
+      <span class="subject-label">Subject</span>
+      <input class="subject-input" id="subject" placeholder="Weekly Pipeline Update – [Your Name] – Week of MM/DD/YYYY" />
+    </div>
+    <div class="meta-row">
+      <div class="meta-field">
+        <span class="meta-label">Your Name</span>
+        <input class="meta-input" id="from-name" placeholder="First Last" />
+      </div>
+      <div class="meta-field">
+        <span class="meta-label">Week of</span>
+        <input class="meta-input" id="week-of" type="date" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section-header plain">
+    <span class="section-icon">📊</span>
+    <span class="section-title">Pipeline Snapshot — Auto-tracked from table below</span>
+  </div>
+  <div class="section-body">
+    <div class="status-row">
+      <div class="status-pill pill-green">🟢 On Track <span class="pill-count" id="cnt-green">0</span></div>
+      <div class="status-pill pill-yellow">🟡 At Risk <span class="pill-count" id="cnt-yellow">0</span></div>
+      <div class="status-pill pill-red">🔴 Blocked <span class="pill-count" id="cnt-red">0</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-header amber">
+    <span class="section-icon">⚡</span>
+    <span class="section-title">Loans Closing Within 10 Days</span>
+  </div>
+  <div class="section-body">
+    <table class="closing-table">
+      <thead><tr>
+        <th style="width:20%">Loan / File</th>
+        <th style="width:14%">Stage</th>
+        <th style="width:14%">Status</th>
+        <th style="width:12%">Close Date</th>
+        <th style="width:8%">Days Left</th>
+        <th>Notes</th>
+      </tr></thead>
+      <tbody id="closing-body"></tbody>
+    </table>
+    <button class="add-row-btn" id="add-loan-btn">+ Add loan</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-header amber">
+    <span class="section-icon">⚠️</span>
+    <span class="section-title">Areas of Concern</span>
+  </div>
+  <div class="section-body">
+    <textarea class="field-textarea" id="concerns" rows="3" placeholder="List any concerns — what is it, which loan, what is the risk? Write N/A if none."></textarea>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-header red">
+    <span class="section-icon">🙋</span>
+    <span class="section-title">Help Needed From Lead</span>
+  </div>
+  <div class="section-body">
+    <textarea class="field-textarea" id="help-needed" rows="3" placeholder="Be specific: approval needed on [X], missing doc from [Y], decision required about [Z]. Write N/A if none."></textarea>
+  </div>
+</div>
+
+<div id="copy-staging"></div>
+<div class="toast" id="toast">✓ Styled email copied — paste into Outlook or Teams!</div>
+
+<script>
+(function () {
+  const STAGES  = ['— Stage —','Disclosed','Sub to UW','AWC','Resubmitted','CTC'];
+  const STATUSES = [
+    { v:'',          l:'— Status —', cls:'row-default' },
+    { v:'On Track',  l:'🟢 On Track', cls:'row-green'   },
+    { v:'At Risk',   l:'🟡 At Risk',  cls:'row-yellow'  },
+    { v:'Blocked',   l:'🔴 Blocked',  cls:'row-red'     },
+  ];
+
+  function stageOpts() {
+    return STAGES.map((s,i) => `<option value="${i?s:''}">${s}</option>`).join('');
+  }
+  function statusOpts() {
+    return STATUSES.map(o => `<option value="${o.v}">${o.l}</option>`).join('');
+  }
+
+  function makeRow() {
+    const tr = document.createElement('tr');
+    tr.className = 'row-default';
+    tr.innerHTML = `
+      <td><input placeholder="Loan name" /></td>
+      <td><select>${stageOpts()}</select></td>
+      <td><select>${statusOpts()}</select></td>
+      <td><input type="date" /></td>
+      <td class="days-cell">—</td>
+      <td class="notes-cell"><textarea placeholder="Notes" rows="2"></textarea></td>`;
+
+    const statusSel = tr.querySelectorAll('select')[1];
+    const dateInp   = tr.querySelector('input[type="date"]');
+
+    statusSel.addEventListener('change', function () {
+      const opt = STATUSES.find(o => o.v === this.value);
+      tr.className = opt ? opt.cls : 'row-default';
+      updateCounts();
+    });
+    dateInp.addEventListener('change', function () { calcDays(this, tr); });
+
+    return tr;
+  }
+
+  function calcDays(inp, tr) {
+    const cell = tr.querySelector('.days-cell');
+    const wv = document.getElementById('week-of').value;
+    const cv = inp.value;
+    if (!wv || !cv) { cell.textContent = '—'; return; }
+    const diff = Math.round((new Date(cv + 'T00:00:00') - new Date(wv + 'T00:00:00')) / 864e5);
+    cell.textContent = diff >= 0 ? diff + 'd' : 'past';
+  }
+
+  function updateCounts() {
+    let g = 0, y = 0, r = 0;
+    document.querySelectorAll('#closing-body tr').forEach(function (tr) {
+      const s = tr.querySelectorAll('select')[1];
+      if (!s) return;
+      if (s.value === 'On Track') g++;
+      else if (s.value === 'At Risk') y++;
+      else if (s.value === 'Blocked') r++;
+    });
+    document.getElementById('cnt-green').textContent  = g;
+    document.getElementById('cnt-yellow').textContent = y;
+    document.getElementById('cnt-red').textContent    = r;
+  }
+
+  function seedRows() {
+    const tbody = document.getElementById('closing-body');
+    tbody.innerHTML = '';
+    for (var i = 0; i < 2; i++) tbody.appendChild(makeRow());
+    updateCounts();
+  }
+
+  function fmtDate(v) {
+    if (!v) return '—';
+    var p = v.split('-'); return p[1] + '/' + p[2] + '/' + p[0];
+  }
+
+  function rowBg(tr) {
+    if (tr.classList.contains('row-green'))  return '#f0fdf4';
+    if (tr.classList.contains('row-yellow')) return '#fffbeb';
+    if (tr.classList.contains('row-red'))    return '#fff5f5';
+    return '#fffbeb';
+  }
+
+  function buildEmailHTML() {
+    var name    = document.getElementById('from-name').value || '[Your Name]';
+    var week    = fmtDate(document.getElementById('week-of').value) || '[Date]';
+    var subj    = document.getElementById('subject').value || ('Weekly Pipeline Update \u2013 ' + name + ' \u2013 Week of ' + week);
+    var concern = (document.getElementById('concerns').value.trim() || 'N/A').replace(/\n/g, '<br>');
+    var help    = (document.getElementById('help-needed').value.trim() || 'N/A').replace(/\n/g, '<br>');
+    var g = document.getElementById('cnt-green').textContent;
+    var y = document.getElementById('cnt-yellow').textContent;
+    var r = document.getElementById('cnt-red').textContent;
+
+    var loanRows = ''; var hasLoans = false;
+    document.querySelectorAll('#closing-body tr').forEach(function (tr) {
+      var cells  = tr.querySelectorAll('td');
+      var loan   = cells[0] && cells[0].querySelector('input') ? cells[0].querySelector('input').value.trim() : '';
+      if (!loan) return;
+      hasLoans = true;
+      var stage  = cells[1] && cells[1].querySelector('select') ? cells[1].querySelector('select').value || '—' : '—';
+      var status = cells[2] && cells[2].querySelector('select') ? cells[2].querySelector('select').value || '—' : '—';
+      var date   = cells[3] && cells[3].querySelector('input')  ? fmtDate(cells[3].querySelector('input').value) : '—';
+      var days   = cells[4] ? cells[4].textContent.trim() || '—' : '—';
+      var notesEl = cells[5] && (cells[5].querySelector('textarea') || cells[5].querySelector('input'));
+      var notes  = notesEl ? (notesEl.value.trim() || '—').replace(/\n/g, '<br>') : '—';
+      var bg = rowBg(tr);
+      var sc = '#64748b', sb = '#f1f5f9';
+      if (status === 'On Track') { sc = '#16a34a'; sb = '#dcfce7'; }
+      else if (status === 'At Risk')  { sc = '#d97706'; sb = '#fef3c7'; }
+      else if (status === 'Blocked')  { sc = '#dc2626'; sb = '#fee2e2'; }
+      var em = status === 'On Track' ? '🟢' : status === 'At Risk' ? '🟡' : status === 'Blocked' ? '🔴' : '';
+      loanRows += '<tr>'
+        + '<td style="padding:8px 10px;border:1px solid #fde68a;background:' + bg + ';font-family:Arial,sans-serif;font-size:13px;color:#1a2332;">' + loan + '</td>'
+        + '<td style="padding:8px 10px;border:1px solid #fde68a;background:' + bg + ';font-family:Arial,sans-serif;font-size:13px;color:#1a2332;">' + stage + '</td>'
+        + '<td style="padding:6px 10px;border:1px solid #fde68a;background:' + bg + ';text-align:center;"><span style="background:' + sb + ';color:' + sc + ';font-family:Arial,sans-serif;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;">' + em + ' ' + (status || '—') + '</span></td>'
+        + '<td style="padding:8px 10px;border:1px solid #fde68a;background:' + bg + ';font-family:Arial,sans-serif;font-size:13px;color:#1a2332;text-align:center;">' + date + '</td>'
+        + '<td style="padding:8px 10px;border:1px solid #fde68a;background:' + bg + ';font-family:\'Courier New\',monospace;font-size:13px;font-weight:700;color:#1a2332;text-align:center;">' + days + '</td>'
+        + '<td style="padding:8px 10px;border:1px solid #fde68a;background:' + bg + ';font-family:Arial,sans-serif;font-size:13px;color:#64748b;">' + notes + '</td>'
+        + '</tr>';
+    });
+    if (!hasLoans) loanRows = '<tr><td colspan="6" style="padding:12px;text-align:center;color:#94a3b8;font-family:Arial,sans-serif;font-size:13px;background:#fffbeb;">No loans closing within 10 days this week.</td></tr>';
+
+    return '<div style="font-family:Arial,sans-serif;max-width:680px;color:#1a2332;">'
+      + '<div style="background:#1a2332;padding:24px 28px;border-radius:8px 8px 0 0;">'
+        + '<div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#64a0f4;margin-bottom:4px;">WEEKLY PIPELINE UPDATE</div>'
+        + '<div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">' + subj + '</div>'
+        + '<div style="font-size:12px;color:#94a3b8;">Week of ' + week + ' &nbsp;|&nbsp; Due: Wednesday EOB</div>'
+      + '</div>'
+      + '<div style="background:#f8fafc;padding:16px 28px;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">'
+        + '<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#64748b;margin-bottom:8px;">PIPELINE SNAPSHOT</div>'
+        + '<table width="100%" cellspacing="0" cellpadding="0"><tr>'
+          + '<td width="33%" style="padding-right:6px;"><div style="background:#dcfce7;border-radius:16px;padding:8px 14px;font-size:12px;font-weight:700;color:#16a34a;">🟢 On Track &nbsp;' + g + '</div></td>'
+          + '<td width="33%" style="padding-right:6px;"><div style="background:#fef3c7;border-radius:16px;padding:8px 14px;font-size:12px;font-weight:700;color:#d97706;">🟡 At Risk &nbsp;' + y + '</div></td>'
+          + '<td width="33%"><div style="background:#fee2e2;border-radius:16px;padding:8px 14px;font-size:12px;font-weight:700;color:#dc2626;">🔴 Blocked &nbsp;' + r + '</div></td>'
+        + '</tr></table>'
+      + '</div>'
+      + '<div style="border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">'
+        + '<div style="background:#fef3c7;padding:11px 28px;border-top:1px solid #fde68a;border-bottom:1px solid #fde68a;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#d97706;">⚡ LOANS CLOSING WITHIN 10 DAYS</div>'
+        + '<div style="padding:0 12px 12px;">'
+          + '<table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:10px;">'
+            + '<thead><tr>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:left;">Loan / File</th>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:left;">Stage</th>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:center;">Status</th>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:center;">Close Date</th>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:center;">Days Left</th>'
+              + '<th style="background:#fef3c7;color:#d97706;font-family:Arial;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 9px;border:1px solid #fde68a;text-align:left;">Notes</th>'
+            + '</tr></thead>'
+            + '<tbody>' + loanRows + '</tbody>'
+          + '</table>'
+        + '</div>'
+      + '</div>'
+      + '<div style="border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-top:1px solid #e2e8f0;">'
+        + '<div style="background:#fef3c7;padding:11px 28px;border-bottom:1px solid #fde68a;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#d97706;">⚠️ AREAS OF CONCERN</div>'
+        + '<div style="padding:13px 28px;font-family:Arial,sans-serif;font-size:13px;color:#334155;line-height:1.6;">' + concern + '</div>'
+      + '</div>'
+      + '<div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;">'
+        + '<div style="background:#fee2e2;padding:11px 28px;border-bottom:1px solid #fecaca;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#dc2626;">🙋 HELP NEEDED FROM LEAD</div>'
+        + '<div style="padding:13px 28px;font-family:Arial,sans-serif;font-size:13px;color:#334155;line-height:1.6;">' + help + '</div>'
+      + '</div>'
+      + '</div>';
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 3200);
+  }
+
+  function copyEmail() {
+    var html = buildEmailHTML();
+    // Try modern Clipboard API first
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var blob = new Blob([html], { type: 'text/html' });
+      navigator.clipboard.write([new ClipboardItem({ 'text/html': blob })])
+        .then(function () { showToast('✓ Styled email copied — paste into Outlook or Teams!'); })
+        .catch(function () { fallbackCopy(html); });
+    } else {
+      fallbackCopy(html);
+    }
+  }
+
+  function fallbackCopy(html) {
+    var staging = document.getElementById('copy-staging');
+    staging.innerHTML = html;
+    staging.style.position = 'fixed';
+    staging.style.left = '0';
+    staging.style.top = '0';
+    staging.style.opacity = '0.01';
+    staging.style.pointerEvents = 'none';
+    var sel = window.getSelection();
+    var range = document.createRange();
+    range.selectNodeContents(staging);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var success = false;
+    try {
+      success = document.execCommand('copy');
+    } catch (e) {}
+    sel.removeAllRanges();
+    staging.style.position = 'fixed';
+    staging.style.left = '-9999px';
+    if (success) {
+      showToast('✓ Styled email copied — paste into Outlook or Teams!');
+    } else {
+      showToast('Press Ctrl+A then Ctrl+C on the highlighted area');
+    }
+  }
+
+  // Wire up buttons
+  document.getElementById('copy-btn').addEventListener('click', copyEmail);
+
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    if (!confirm('Clear all fields and start over?')) return;
+    document.getElementById('subject').value   = '';
+    document.getElementById('from-name').value = '';
+    document.getElementById('concerns').value  = '';
+    document.getElementById('help-needed').value = '';
+    document.getElementById('week-of').valueAsDate = new Date();
+    seedRows();
+  });
+
+  document.getElementById('add-loan-btn').addEventListener('click', function () {
+    document.getElementById('closing-body').appendChild(makeRow());
+    updateCounts();
+  });
+
+  document.getElementById('week-of').addEventListener('change', function () {
+    document.querySelectorAll('#closing-body tr').forEach(function (tr) {
+      var d = tr.querySelector('input[type="date"]');
+      if (d) calcDays(d, tr);
+    });
+  });
+
+  // Init
+  document.getElementById('week-of').valueAsDate = new Date();
+  seedRows();
+})();
+</script>
+</body>
+</html>
